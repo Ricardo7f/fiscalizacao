@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verificador de Fiscalizações</title>
+<style>
+:root{color-scheme:light;--wab:#fdf0d5;--bg:#f3f5f9;--card:#fff;--card2:#f6f8fb;--tx:#1b2333;--mut:#667089;--bd:#dfe4ec;--pri:#2563eb;--prib:rgba(37,99,235,.1);--ok:#15803d;--okb:#dcf5e5;--no:#c2332f;--nob:#fde4e3;--wa:#b45309;--sh:0 1px 2px rgba(20,30,50,.06),0 4px 14px rgba(20,30,50,.05)}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--wab:rgba(251,191,36,.14);--bg:#0e1117;--card:#171b24;--card2:#1d222d;--tx:#e9edf5;--mut:#929bb0;--bd:#2a3140;--pri:#5b9bff;--prib:rgba(91,155,255,.15);--ok:#4ade80;--okb:rgba(74,222,128,.13);--no:#ff7b7b;--nob:rgba(255,123,123,.13);--wa:#fbbf24;--sh:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.25)}}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+.wrap{max-width:none;margin:0 auto;padding:20px 20px 40px}
+button{font:inherit;color:var(--tx);cursor:pointer}
+h1{font-size:21px;margin:0;letter-spacing:-.2px}
+.sub{color:var(--mut);margin:2px 0 0;font-size:13px}
+
+/* topo */
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}
+.up{display:flex;align-items:center;gap:10px}
+.uphint{color:var(--mut);font-size:12px}
+#menuBtn{width:46px;height:46px;border-radius:12px;border:1px solid var(--bd);background:var(--card);box-shadow:var(--sh);font-size:24px;line-height:1;display:grid;place-items:center;transition:.12s;padding:0 0 4px}
+#menuBtn:hover{border-color:var(--pri);background:var(--prib);color:var(--pri)}
+
+/* arquivos */
+.files{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.chip{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:11px 14px;box-shadow:var(--sh);min-width:0}
+.bdg{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--card2);border:1px solid var(--bd);font-style:normal;font-weight:700;font-size:13px;color:var(--mut)}
+.chip.ok .bdg{background:var(--ok);border-color:var(--ok);color:#06210f}
+.chip.load .bdg{border-color:var(--wa);color:var(--wa);animation:pu 1s infinite}
+.chip.err .bdg{border-color:var(--no);color:var(--no)}
+@keyframes pu{50%{opacity:.4}}
+.ci{flex:1;min-width:0}
+.ci b{display:block;font-size:13px}.ci b small{font-weight:400;color:var(--mut);margin-left:6px;font-size:12px}
+.ci span{display:block;color:var(--mut);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{height:4px;background:var(--bd);border-radius:3px;margin-top:5px;overflow:hidden;display:none}.bar i{display:block;height:100%;width:0;background:var(--pri);transition:width .2s}
+#msg{margin:0 0 14px;color:var(--mut);word-break:break-word;min-height:0}#msg:empty{display:none}#msg.err{color:var(--no)}
+#drop{display:none;position:fixed;inset:0;background:rgba(37,99,235,.18);border:3px dashed var(--pri);z-index:50;place-items:center;font-size:22px;font-weight:700;color:var(--pri);pointer-events:none}
+#drop.on{display:grid}
+
+/* estado vazio */
+#hero{display:grid;place-items:center;text-align:center;gap:6px;padding:64px 20px;border:2px dashed var(--bd);border-radius:16px;background:var(--card);cursor:pointer;transition:.12s}
+#hero:hover{border-color:var(--pri);background:var(--prib)}
+#hero .big{font-size:40px;line-height:1;color:var(--pri);letter-spacing:2px}
+#hero b{font-size:16px}#hero span{color:var(--mut)}
+
+/* resultados */
+#res{display:none}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:13px 16px;box-shadow:var(--sh);border-left:4px solid var(--bd)}
+.stat b{display:block;font-size:26px;line-height:1.15;font-variant-numeric:tabular-nums}.stat span{color:var(--mut);font-size:12px}
+.stat.t{border-left-color:var(--pri)}.stat.s{border-left-color:var(--ok)}.stat.s b{color:var(--ok)}.stat.n{border-left-color:var(--no)}.stat.n b{color:var(--no)}.stat.p{border-left-color:var(--wa)}.stat.p b{color:var(--wa)}.stat.f{border-left-color:var(--mut)}
+.layout{display:block}
+.side{position:sticky;top:14px;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;box-shadow:var(--sh)}
+.side h3{margin:0 0 7px;font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut);display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.side h3 small{text-transform:none;letter-spacing:0;font-weight:400;font-size:11px;color:var(--pri)}
+.grp{margin-bottom:16px}.grp:last-child{margin-bottom:0}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card2);border:1px solid var(--bd);border-radius:9px;padding:3px;gap:2px}
+.seg button{border:0;background:none;padding:6px 4px;border-radius:7px;font-size:12px;color:var(--mut)}
+.seg button em{font-style:normal;opacity:.7;font-size:11px;margin-left:4px}.seg button.on{background:var(--pri);color:#fff;font-weight:600}
+input[type=text]{font:inherit;width:100%;padding:8px 11px;border:1px solid var(--bd);border-radius:8px;background:var(--card2);color:var(--tx)}
+input[type=text]:focus,select:focus{outline:2px solid var(--pri);outline-offset:-1px}
+#msL{width:100%;height:300px;margin-top:8px;padding:4px;border:1px solid var(--bd);border-radius:8px;background:var(--card2);color:var(--tx);font:inherit;font-size:12.5px}
+#msL option{padding:5px 8px;border-radius:5px;margin-bottom:1px;white-space:normal}
+#msL option:checked{background:var(--pri) linear-gradient(0deg,var(--pri),var(--pri));color:#fff}
+.mst{font-size:12px;color:var(--mut);margin-top:7px}.mst b{color:var(--pri)}
+.row{display:flex;gap:8px;margin-top:8px}
+.btn{padding:7px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--card2);font-size:13px;transition:.12s}
+.btn:hover{border-color:var(--pri)}
+.btn.p{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
+.btn.sm{padding:5px 10px;font-size:12px;flex:1}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.main{min-width:0}
+.tbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.tbar .cnt{color:var(--mut)}.tbar .cnt b{color:var(--tx);font-size:15px}
+.tw{overflow:auto;max-height:76vh;border:1px solid var(--bd);border-radius:12px;background:var(--card);box-shadow:var(--sh)}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+th{position:sticky;top:0;background:var(--card2);z-index:1;text-align:left;padding:10px 14px;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--mut);border-bottom:1px solid var(--bd);white-space:nowrap}
+td{padding:9px 14px;border-bottom:1px solid var(--bd);white-space:nowrap;max-width:360px;overflow:hidden;text-overflow:ellipsis}
+tbody tr:nth-child(even) td{background:var(--card2)}
+tbody tr:hover td{background:var(--prib)}
+/* coluna Matrícula congelada ao rolar para o lado */
+.tw td:first-child,.tw th:first-child{position:sticky;left:0;border-right:1px solid var(--bd)}
+.tw td:first-child{z-index:2;background:var(--card)}
+.tw th:first-child{z-index:4}
+.tw tbody tr:nth-child(even) td:first-child{background:var(--card2)}
+.tw tbody tr:hover td:first-child{background:linear-gradient(var(--prib),var(--prib)),var(--card)}
+td.num,th.num{text-align:right}td.m{font-weight:600;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600}
+.tag.s{background:var(--okb);color:var(--ok)}.tag.n{background:var(--nob);color:var(--no)}.tag.p{background:var(--wab);color:var(--wa)}.tag+.tag{margin-left:4px}
+.oc{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;padding:2px 9px;border-radius:6px;background:var(--prib);color:var(--pri);font-size:12px}
+.empty{padding:40px;text-align:center;color:var(--mut)}
+td.wr{white-space:normal;max-width:none;overflow:visible;text-overflow:clip;min-width:260px;line-height:1.4}
+td.wr .it{display:block;white-space:normal;overflow:visible;text-overflow:clip;word-break:break-word}td.wr .it+.it{margin-top:3px}
+.msb{width:100%;min-width:120px;text-align:left;padding:5px 24px 5px 8px;font-size:12px;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;position:relative;text-transform:none;letter-spacing:0;font-weight:400}
+.msb::after{content:"▾";position:absolute;right:8px;color:var(--mut)}
+.msb.on{border-color:var(--pri);background:var(--prib);color:var(--pri);font-weight:600}
+#msP{display:none;position:fixed;z-index:60;width:340px;max-width:92vw;background:var(--card);border:1px solid var(--bd);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.28);padding:8px}
+#msP.on{display:block}
+#msP .lst{max-height:min(52vh,340px);overflow:auto;margin-top:8px}
+#msP label{display:flex;gap:8px;align-items:flex-start;padding:5px 6px;border-radius:6px;cursor:pointer;font-size:12.5px;line-height:1.35}
+#msP label:hover{background:var(--prib)}#msP label input{margin-top:2px;flex:none}
+#msP label span{flex:1;min-width:0;word-break:break-word}#msP label em{font-style:normal;color:var(--mut);font-size:11.5px;flex:none}
+#msP .row{margin-top:0}
+td.nw{white-space:nowrap;max-width:none;overflow:visible;text-overflow:clip}
+th.fl{padding:6px 8px;text-transform:none;letter-spacing:0;font-weight:400;background:var(--card2);border-bottom:1px solid var(--bd)}
+th.fl input,th.fl select{width:100%;min-width:70px;box-sizing:border-box;padding:5px 7px;font-size:12px;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--tx);text-transform:none;font-family:inherit}
+th.fl input:focus,th.fl select:focus{outline:2px solid var(--pri);outline-offset:-1px}
+.pg{display:flex;gap:12px;align-items:center;justify-content:center;margin-top:12px;color:var(--mut)}
+.pg .btn{background:var(--card)}
+
+@media(max-width:1250px){.files{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:1000px){.layout{grid-template-columns:1fr}.side{position:static}.stats{grid-template-columns:repeat(2,1fr)}#msL{height:200px}}
+@media(max-width:560px){.wrap{padding:14px}.uphint{display:none}.files{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="msP"></div>
+<div id="drop">Solte as planilhas aqui</div>
+<div class="wrap">
+<header class="top">
+  <div>
+    <h1>Verificador de Fiscalizações por Matrícula</h1>
+    <p class="sub">Cruza CAD0001, OPE0052 e MED0019 (+ OPE0002 para pendências) · tudo é processado no seu navegador, nada é enviado para a internet.</p>
+  </div>
+  <div class="up">
+    <span class="uphint">Enviar as planilhas</span>
+    <button id="menuBtn" title="Enviar as planilhas (CAD0001, OPE0052, MED0019 e, se quiser, OPE0002)" aria-label="Enviar as planilhas">⋯</button>
+    <input type="file" id="f_all" hidden multiple accept=".xls,.xlsx,.csv">
+  </div>
+</header>
+
+<div class="files">
+  <div class="chip" id="c_cad"><i class="bdg">1</i><div class="ci"><b>CAD0001<small>Cadastro de Unidades</small></b><span>Aguardando arquivo</span><div class="bar"><i></i></div></div></div>
+  <div class="chip" id="c_ope"><i class="bdg">2</i><div class="ci"><b>OPE0052<small>Serviços Executados</small></b><span>Aguardando arquivo</span><div class="bar"><i></i></div></div></div>
+  <div class="chip" id="c_med"><i class="bdg">3</i><div class="ci"><b>MED0019<small>Unidades por Ocorrência</small></b><span>Aguardando arquivo</span><div class="bar"><i></i></div></div></div>
+  <div class="chip" id="c_pen"><i class="bdg">4</i><div class="ci"><b>OPE0002<small>OS Pendentes · opcional</small></b><span>Aguardando arquivo</span><div class="bar"><i></i></div></div></div>
+</div>
+<div id="msg"></div>
+
+<div id="hero">
+  <div class="big">⋯</div>
+  <b>Clique nos três pontinhos (ou aqui) e selecione as planilhas de uma vez</b>
+  <span>CAD0001, OPE0052 e MED0019 (+ OPE0002, opcional, para as pendências) · também dá para arrastar os arquivos para esta tela · .xls, .xlsx ou .csv, até 300 MB cada</span>
+</div>
+
+<div id="res">
+  <div class="stats">
+    <div class="stat t"><b id="s_tot">0</b><span>Matrículas no CAD0001</span></div>
+    <div class="stat s"><b id="s_sim">0</b><span>Fiscalizadas · <i id="p_sim" style="font-style:normal"></i></span></div>
+    <div class="stat p"><b id="s_pen">0</b><span id="l_pen">Pendentes (OPE0002)</span></div>
+    <div class="stat n"><b id="s_nao">0</b><span>Nunca fiscalizadas</span></div>
+    <div class="stat f"><b id="s_fil">0</b><span>Exibidas no filtro atual</span></div>
+  </div>
+
+  <div class="layout">
+    
+
+    <section class="main">
+      <div class="tbar">
+        <div style="display:flex;align-items:center;gap:12px;flex:1;min-width:0"><div class="cnt"><b id="tcount">0</b> matrículas</div><input type="text" id="f_q" placeholder="Buscar matrícula, protocolo ou bairro" style="max-width:340px"></div>
+        <div class="row" style="margin:0"><button class="btn" id="clr">Limpar filtros</button><button class="btn" id="fexp">Exportar fiscalizadas (Excel)</button><button class="btn" id="pexp">Exportar pendentes (Excel)</button><button class="btn p" id="exp">Exportar CSV</button></div>
+      </div>
+      <div class="tw"><table><thead id="th"></thead><tbody id="tb"></tbody></table></div>
+      <div class="pg"><button class="btn" id="prev">◀ Anterior</button><span id="pi"></span><button class="btn" id="next">Próxima ▶</button></div>
+    </section>
+  </div>
+</div>
+</div>
+
+<script id="workerSrc" type="javascript/worker">
+importScripts('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+const norm=s=>String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim().toLowerCase();
+const nk=s=>norm(s).replace(/[^a-z0-9]/g,'');
+function detect(row,spec){
+  const h=row.map(nk);const found={};
+  for(const k in spec){
+    const al=spec[k].aliases.map(nk);
+    let j=h.findIndex(x=>x&&al.includes(x));
+    if(j<0&&k==='m')j=h.findIndex(x=>x&&x.startsWith('matricula'));
+    if(j>=0)found[k]=j;else if(spec[k].req)return null;
+  }
+  return found;
+}
+let curSpec=null,curKey=null;
+/* spec.__all => modo automático: descobre o tipo pelas colunas (OPE e MED têm colunas exclusivas; CAD fica por último) */
+function detectAny(row,spec){
+  if(!spec.__all)return detect(row,spec);
+  for(const k of ['opx','med','cad']){const r=detect(row,spec.__all[k]);if(r){curSpec=spec.__all[k];curKey=k;return r}}
+  return null;
+}
+function fmtDate(s){
+  if(!/^\d{4,6}(\.\d+)?$/.test(s))return s;
+  const n=parseFloat(s);if(n<20000||n>80000)return s;
+  const d=new Date(Date.UTC(1899,11,30)+Math.round(n*86400000));
+  const p=x=>String(x).padStart(2,'0');
+  let r=p(d.getUTCDate())+'/'+p(d.getUTCMonth()+1)+'/'+d.getUTCFullYear();
+  if(n%1>0.0005)r+=' '+p(d.getUTCHours())+':'+p(d.getUTCMinutes());
+  return r;
+}
+function extract(row,idx){
+  const o={};for(const k in idx){const v=row[idx[k]];let s=String(v==null?'':v).trim();
+    if(curSpec&&curSpec[k]&&curSpec[k].date)s=fmtDate(s);o[k]=s}
+  return o;
+}
+function unesc(s){
+  if(s.indexOf('&')<0)return s;
+  return s.replace(/&(#x[0-9a-fA-F]+|#\d+|amp|lt|gt|quot|apos);/g,(m,e)=>{
+    if(e==='amp')return '&';if(e==='lt')return '<';if(e==='gt')return '>';if(e==='quot')return '"';if(e==='apos')return "'";
+    return String.fromCodePoint(e[1]==='x'?parseInt(e.slice(2),16):parseInt(e.slice(1),10));
+  });
+}
+function colIdx(ref){let n=0;for(let i=0;i<ref.length;i++){const c=ref.charCodeAt(i);if(c>=65&&c<=90)n=n*26+(c-64);else if(c>=97&&c<=122)n=n*26+(c-96);else break}return n-1}
+/* ---- ZIP (lê só o diretório central; não carrega o arquivo inteiro) ---- */
+async function readZipEntries(file){
+  const size=file.size;const tail=Math.min(size,70000);
+  const tb=new DataView(await file.slice(size-tail,size).arrayBuffer());
+  let e=-1;for(let i=tail-22;i>=0;i--){if(tb.getUint32(i,true)===0x06054b50){e=i;break}}
+  if(e<0)throw new Error('ZIP inválido');
+  let cdSize=tb.getUint32(e+12,true),cdOff=tb.getUint32(e+16,true),n=tb.getUint16(e+10,true);
+  if(cdOff===0xFFFFFFFF||n===0xFFFF){
+    const l=e-20;if(l>=0&&tb.getUint32(l,true)===0x07064b50){
+      const off64=Number(tb.getBigUint64(l+8,true));
+      const d=new DataView(await file.slice(off64,off64+56).arrayBuffer());
+      n=Number(d.getBigUint64(32,true));cdSize=Number(d.getBigUint64(40,true));cdOff=Number(d.getBigUint64(48,true));
+    }
+  }
+  const cd=new DataView(await file.slice(cdOff,cdOff+cdSize).arrayBuffer());
+  const td=new TextDecoder();const ents=[];let p=0;
+  while(p+46<=cd.byteLength&&cd.getUint32(p,true)===0x02014b50){
+    const method=cd.getUint16(p+10,true);let comp=cd.getUint32(p+20,true),unc=cd.getUint32(p+24,true);
+    const nl=cd.getUint16(p+28,true),el=cd.getUint16(p+30,true),cl=cd.getUint16(p+32,true);let lho=cd.getUint32(p+42,true);
+    const name=td.decode(new Uint8Array(cd.buffer,cd.byteOffset+p+46,nl));
+    if(comp===0xFFFFFFFF||unc===0xFFFFFFFF||lho===0xFFFFFFFF){
+      let q=p+46+nl;const end=q+el;
+      while(q+4<=end){const id=cd.getUint16(q,true),sz=cd.getUint16(q+2,true);
+        if(id===1){let r=q+4;
+          if(unc===0xFFFFFFFF){unc=Number(cd.getBigUint64(r,true));r+=8}
+          if(comp===0xFFFFFFFF){comp=Number(cd.getBigUint64(r,true));r+=8}
+          if(lho===0xFFFFFFFF){lho=Number(cd.getBigUint64(r,true));r+=8}}
+        q+=4+sz}
+    }
+    ents.push({name,method,comp,unc,lho});p+=46+nl+el+cl;
+  }
+  return ents;
+}
+async function entryStream(file,en){
+  const lh=new DataView(await file.slice(en.lho,en.lho+30).arrayBuffer());
+  const start=en.lho+30+lh.getUint16(26,true)+lh.getUint16(28,true);
+  let s=file.slice(start,start+en.comp).stream();
+  if(en.method===8)s=s.pipeThrough(new DecompressionStream('deflate-raw'));
+  return s.pipeThrough(new TextDecoderStream('utf-8'));
+}
+async function eachChunk(stream,fn){
+  const r=stream.getReader();
+  while(true){const {done,value}=await r.read();if(done)break;if(await fn(value)===false){try{await r.cancel()}catch(e){}break}}
+}
+async function readSST(file,en){
+  const sst=[];let buf='';
+  const re=/<(?:\w+:)?si\b[^>]*?(?:\/>|>([\s\S]*?)<\/(?:\w+:)?si>)/g;
+  await eachChunk(await entryStream(file,en),chunk=>{
+    buf+=chunk;re.lastIndex=0;let m,last=0;
+    while((m=re.exec(buf))){
+      let t='';const body=(m[1]||'').replace(/<(?:\w+:)?rPh\b[\s\S]*?<\/(?:\w+:)?rPh>/g,'');
+      const tr=/<(?:\w+:)?t\b[^>]*?(?:\/>|>([\s\S]*?)<\/(?:\w+:)?t>)/g;let x;
+      while((x=tr.exec(body)))t+=x[1]||'';
+      sst.push(unesc(t));last=re.lastIndex;
+    }
+    buf=buf.slice(last);
+  });
+  return sst;
+}
+async function parseZipSheets(file,spec){
+  const ents=await readZipEntries(file);
+  const sheets=ents.filter(e=>/^xl\/worksheets\/[^\/]+\.xml$/i.test(e.name)).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+  if(!sheets.length)return {none:true,diag:['(sem abas no formato xlsx)']};
+  const sstE=ents.find(e=>/^xl\/sharedStrings\.xml$/i.test(e.name));
+  postMessage({t:'p',v:'Lendo textos compartilhados...',pct:10});
+  const sst=sstE?await readSST(file,sstE):[];
+  const diag=[];
+  for(const sh of sheets){
+    let idx=null,nrow=0,out=[],hdrRows=[];
+    const rowRe=/<(?:\w+:)?row\b[^>]*?(?:\/>|>([\s\S]*?)<\/(?:\w+:)?row>)/g;
+    const cellRe=/<(?:\w+:)?c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?c>)/g;
+    let buf='',done=0,lastP=0;
+    await eachChunk(await entryStream(file,sh),chunk=>{
+      done+=chunk.length;buf+=chunk;rowRe.lastIndex=0;let m,last=0;
+      while((m=rowRe.exec(buf))){
+        last=rowRe.lastIndex;nrow++;
+        const row=[];let pos=0;const body=m[1]||'';
+        cellRe.lastIndex=0;let c;
+        while((c=cellRe.exec(body))){
+          const at=c[1]||'';const rm=/\br="([A-Za-z]+)\d*"/.exec(at);
+          const ci=rm?colIdx(rm[1]):pos;pos=ci+1;
+          if(c[2]==null)continue;
+          const tm=/\bt="(\w+)"/.exec(at);const ty=tm?tm[1]:'n';let v='';
+          if(ty==='inlineStr'){const tr=/<(?:\w+:)?t\b[^>]*?>([\s\S]*?)<\/(?:\w+:)?t>/g;let x;while((x=tr.exec(c[2])))v+=unesc(x[1])}
+          else{const vm=/<(?:\w+:)?v\b[^>]*?>([\s\S]*?)<\/(?:\w+:)?v>/.exec(c[2]);if(vm){v=unesc(vm[1]);if(ty==='s')v=sst[+v]!=null?sst[+v]:''}}
+          row[ci]=v;
+        }
+        if(!idx){
+          if(nrow<=300){if(hdrRows.length<8)hdrRows.push(row);idx=detectAny(row,spec)}
+        }else{const o=extract(row,idx);if(o.m)out.push(o)}
+      }
+      buf=buf.slice(last);
+      if(!idx&&nrow>300)return false;
+      if(done-lastP>5e6){lastP=done;postMessage({t:'p',v:'Lendo linhas: '+out.length.toLocaleString('pt-BR'),pct:Math.min(90,20+out.length/20000)})}
+    });
+    if(idx)return {out};
+    diag.push('Aba "'+sh.name+'" ('+nrow+' linhas): '+hdrRows.map((r,i)=>'L'+(i+1)+': '+Array.from(r).filter(x=>String(x||'').trim()).slice(0,8).join(' | ')).join(' // '));
+  }
+  return {none:true,diag};
+}
+/* ---- Fallback SheetJS (xls binário, csv, html) ---- */
+async function parseSheetJS(file,spec){
+  postMessage({t:'p',v:'Lendo arquivo (modo compatível)...',pct:30});
+  const buf=await file.arrayBuffer();
+  const wb=XLSX.read(buf,{type:'array',cellDates:false,cellStyles:false,cellNF:false,cellHTML:false});
+  const diag=[];
+  for(const name of wb.SheetNames){
+    const ws=wb.Sheets[name];
+    let rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,dateNF:'dd/mm/yyyy',defval:''});
+    if(rows.length<20){
+      const ks=Object.keys(ws).filter(k=>k[0]!=='!');
+      if(ks.length){let r2=0,c2=0;for(const k of ks){const c=XLSX.utils.decode_cell(k);if(c.r>r2)r2=c.r;if(c.c>c2)c2=c.c}
+        ws['!ref']=XLSX.utils.encode_range({s:{r:0,c:0},e:{r:r2,c:c2}});rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,dateNF:'dd/mm/yyyy',defval:''})}
+    }
+    for(let i=0;i<Math.min(rows.length,300);i++){
+      const idx=detectAny(rows[i],spec);
+      if(idx){const out=[];for(let j=i+1;j<rows.length;j++){const o=extract(rows[j],idx);if(o.m)out.push(o)}return {out}}
+    }
+    diag.push('Aba "'+name+'" ('+rows.length+' linhas): '+rows.slice(0,8).map((r,i)=>'L'+(i+1)+': '+r.filter(x=>String(x).trim()).slice(0,8).join(' | ')).join(' // '));
+  }
+  return {none:true,diag};
+}
+onmessage=async e=>{
+  const {file,spec}=e.data;curSpec=spec;curKey=null;
+  try{
+    const head=new Uint8Array(await file.slice(0,4).arrayBuffer());
+    const isZip=head[0]===0x50&&head[1]===0x4B;
+    let res=null,d1=[];
+    if(isZip){
+      try{res=await parseZipSheets(file,spec)}catch(err){d1.push('leitura rápida falhou: '+(err&&err.message||err))}
+      if(res&&res.diag)d1=d1.concat(res.diag);
+      if(res&&res.out)res=res;else res=null;
+    }
+    if(!res){const r2=await parseSheetJS(file,spec);if(r2.out)res=r2;else d1=d1.concat(r2.diag)}
+    if(!res){postMessage({t:'e',v:'Não reconheci as colunas de nenhuma das planilhas (CAD0001, OPE0052, MED0019, OPE0002). Arquivo '+(isZip?'xlsx':'xls/outro')+' de '+(file.size/1048576).toFixed(1)+' MB. '+d1.join(' ## ')});return}
+    /* OPE0052 e OPE0002 têm as mesmas colunas: no modo automático, quem decide é a coluna "Situação" (Pendente/Postergada/Programado = OPE0002) */
+    if(spec.__all){
+      if(curKey==='opx'){
+        const PEND=new Set(['PENDENTE','POSTERGADA','POSTERGADO','PROGRAMADO','PROGRAMADA']);
+        const sm=res.out.slice(0,2000);let c=0;
+        for(const r of sm)if(PEND.has(String(r.st||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase()))c++;
+        curKey=(sm.length&&c/sm.length>=0.5)?'pen':'ope';
+      }
+      for(const r of res.out){if(curKey!=='pen')delete r.st;if(curKey==='pen'){delete r.exe;delete r.prot}}
+    }
+    postMessage({t:'d',v:res.out,k:curKey});
+  }catch(err){postMessage({t:'e',v:String(err&&err.message||err)})}
+};
+
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const DESC={"negrito": ["511602 - VERIFICAÇÃO DE CONSUMO ZERO", "511603 - VERIFICAÇÃO DE CONSUMO BAIXO", "511703 - FISCALIZAÇÃO DE LIGAÇÃO DE ÁGUA - INATIVA", "511705 - FISCALIZAÇÃO DE LIGAÇÃO DE ÁGUA - DENÚNCIA", "511711 - RETIRADA DE BY PASS", "511713 - AUTO DE INFRAÇÃO", "511714 - FISCALIZAÇÃO DE LIGAÇÃO DE ÁGUA - SUSPENSA CAVALETE", "511715 - FISCALIZAÇÃO DE LIGAÇÃO DE ÁGUA - SUSPENSA RAMAL", "511719 - FISCALIZAÇÃO DE LIGAÇÃO DE ÁGUA - AUTODENÚNCIA", "511722 - FISCALIZAÇÃO EXPLORATÓRIA MODELO DE FRAUDES", "611701 - RETIRADA DE BY PASS", "611702 - SONDAGEM NO RAMAL DE ÁGUA - SUSPEITA DE IRREGULARIDADE", "931709 - FISC - INATIVA - S/ IRREG. E HABITADA", "931724 - FISC - DENÚNCIA - LIGAÇÃO CLANDESTINA", "931760 - FISC - RAMAL - CAVALETE VIOLADO", "931761 - FISC - RAMAL - SUSPENSÃO VIOLADA", "941701 - SONDAGEM NO RAMAL DE ÁGUA - IMPROCEDENTE", "941702 - SONDAGEM NO RAMAL DE ÁGUA - RETIRADA DE BY PASS", "941703 - SONDAGEM NO RAMAL DE ÁGUA - RETIRADA DE LIGAÇÃO CLANDESTINA", "941704 - SONDAGEM NO RAMAL DE ÁGUA - HIDRÔMETRO VIOLADO", "941706 - SONDAGEM NO RAMAL DE ÁGUA - CAVALETE VIOLADO", "941707 - SONDAGEM NO RAMAL DE ÁGUA - LACRE VIOLADO", "941708 - SONDAGEM NO RAMAL DE ÁGUA - S/ IRREG. E DESABITADO", "941709 - SONDAGEM NO RAMAL DE ÁGUA - FONTE ALTERNATIVA", "941711 - SONDAGEM NO RAMAL DE ÁGUA - ABASTECIDO POR OUTRA LIGAÇÃO", "941712 - SONDAGEM NO RAMAL DE ÁGUA - LIGAÇÃO UNIFICADA"], "normal": ["921605 -  CONSUMO ZERO -  S/ IRREG. E DESABITADO", "921606 - CONSUMO ZERO - FONTE ALTERNATIVA", "921607 - CONSUMO ZERO - BY PASS", "921608 - CONSUMO ZERO - LIGAÇÃO CLANDESTINA", "921609 - CONSUMO ZERO - ABASTECIDO POR OUTRA LIGAÇÃO", "921610 - CONSUMO ZERO - S/ IRREG. E HABITADA", "921616 - CONSUMO ZERO - HIDRÔMETRO VIOLADO", "921617 - CONSUMO ZERO - HIDRÔMETRO DANIFICADO", "921618 - CONSUMO ZERO - CAVALETE VIOLADO", "921619 - CONSUMO ZERO - NECESSÁRIO SONDAGEM", "921621 - CONSUMO ZERO - LACRE VIOLADO", "921633 - CONSUMO BAIXO - S/ IRREG. E DESABITADO", "931701 - FISC - INATIVA - HIDRÔMETRO VIOLADO", "931707 - FISC - INATIVA - NECESSÁRIO SONDAGEM", "934108 - CONSUMO ZERO - NÃO REALIZADA/SEM ACESSO", "921610 - CONSUMO ZERO - S/ IRREG. E HABITADA", "921624 - CONSUMO BAIXO - BY PASS", "921625 - CONSUMO BAIXO - CAVALETE VIOLADO", "921626 - CONSUMO BAIXO - FONTE ALTERNATIVA", "921627 - CONSUMO BAIXO - HIDRÔMETRO DANIFICADO", "921628 - CONSUMO BAIXO - HIDRÔMETRO VIOLADO", "921629 - CONSUMO BAIXO - LACRE VIOLADO", "921630 - CONSUMO BAIXO - LIGAÇÃO CLANDESTINA", "921631 - CONSUMO BAIXO - NECESSÁRIO APOIO PERÍCIA", "921632 - CONSUMO BAIXO - NECESSÁRIO SONDAGEM", "921633 - CONSUMO BAIXO - S/ IRREG. E DESABITADO", "921634 - CONSUMO BAIXO - S/ IRREG. E HABITADA", "931753 - FISC - CAVALETE - S/ IRREG. E HABITADA", "931754 - FISC - CAVALETE - S/ IRREG. E DESABITADO", "934109 - CONSUMO BAIXO - NÃO REALIZADA/SEM ACESSO", "931703 - FISC - INATIVA - BY PASS", "931704 - FISC - INATIVA - CAVALETE VIOLADO", "931705 - FISC - INATIVA - LIGAÇÃO CLANDESTINA", "931706 - FISC - INATIVA - CORTE VIOLADO", "931707 - FISC - INATIVA - NECESSÁRIO SONDAGEM", "931709 - FISC - INATIVA - S/ IRREG. E HABITADA", "931711 - FISC - INATIVA - FONTE ALTERNATIVA", "934103 - FISC - INATIVA - NÃO REALIZADA/SEM ACESSO", "971706 - FISC - INATIVA - S/ IRREG. E DESABITADO", "971707 - FISC - INATIVA - ABASTECIDO POR OUTRA LIGAÇÃO", "971708 - FISC - INATIVA - LIGAÇÃO UNIFICADA", "931720 - FISC - DENÚNCIA - HIDRÔMETRO VIOLADO", "931721 - FISC - DENÚNCIA - HIDRÔMETRO DANIFICADO", "931722 - FISC - DENÚNCIA - BY PASS", "931723 - FISC - DENÚNCIA - CAVALETE VIOLADO", "931725 - FISC - DENÚNCIA - CORTE VIOLADO", "931727 - FISC - DENÚNCIA - LACRE VIOLADO", "931728 - FISC - DENÚNCIA - S/ IRREG. E HABITADA", "931730 - FISC - DENÚNCIA - FONTE ALTERNATIVA", "931747 - FISC - CAVALETE - HIDRÔMETRO VIOLADO", "931796 - FISC - DENÚNCIA - ABASTECIDO POR OUTRA LIGAÇÃO", "931797 - FISC - DENÚNCIA - NECESSÁRIO SONDAGEM", "934106 - FISC - DENÚNCIA - NÃO REALIZADA/SEM ACESSO", "971724 - FISC - DENÚNCIA - S/ IRREG. E DESABITADO", "511711 - RETIRADA DE BY PASS", "931711 - FISC - INATIVA - FONTE ALTERNATIVA", "931718 - FISC - ATIVA - S/ IRREG. E HABITADA", "931753 - FISC - CAVALETE - S/ IRREG. E HABITADA", "931763 - FISC - RAMAL - S/ IRREG. E HABITADA", "934108 - CONSUMO ZERO - NÃO REALIZADA/SEM ACESSO", "941701 - SONDAGEM NO RAMAL DE ÁGUA - IMPROCEDENTE", "971704 - FISC - RAMAL - NECESSÁRIO SONDAGEM", "971768 - RETIRADA DE BY PASS - IMPROCEDENTE", "931739 - AUTO DE INFRAÇÃO - DEFESA DEFERIDA", "931740 - AUTO DE INFRAÇÃO - DEFESA INDEFERIDA", "931741 - AUTO DE INFRAÇÃO - REVELIA", "931746 - AUTO DE INFRAÇÃO - NULO", "941701 - SONDAGEM NO RAMAL DE ÁGUA - IMPROCEDENTE", "941702 - SONDAGEM NO RAMAL DE ÁGUA - RETIRADA DE BY PASS", "941703 - SONDAGEM NO RAMAL DE ÁGUA - RETIRADA DE LIGAÇÃO CLANDESTINA", "941707 - SONDAGEM NO RAMAL DE ÁGUA - LACRE VIOLADO", "971730 -  AUTO DE INFRAÇÃO - FALTA DE EVIDÊNCIA", "971767 - AUTO DE INFRAÇÃO - DEFERIDO - COM VOLUME RETROATIVO", "931747 - FISC - CAVALETE - HIDRÔMETRO VIOLADO", "931749 - FISC - CAVALETE - BY PASS", "931750 - FISC - CAVALETE - CAVALETE VIOLADO", "931751 - FISC - CAVALETE - SUSPENSÃO VIOLADA", "931752 - FISC - CAVALETE - LACRE VIOLADO", "931753 - FISC - CAVALETE - S/ IRREG. E HABITADA", "931754 - FISC - CAVALETE - S/ IRREG. E DESABITADO", "931755 - FISC - CAVALETE - FONTE ALTERNATIVA", "931756 - FISC - CAVALETE - NECESSÁRIO APOIO PERÍCIA", "931798 - FISC - CAVALETE - LIGAÇÃO CLANDESTINA", "931799 - FISC - CAVALETE - NECESSÁRIO SONDAGEM", "934104 - FISC - CAVALETE - NÃO REALIZADA/SEM ACESSO", "971701 - FISC - CAVALETE - ABASTECIDO POR OUTRA LIGAÇÃO", "931760 - FISC - RAMAL - CAVALETE VIOLADO", "931761 - FISC - RAMAL - SUSPENSÃO VIOLADA", "931763 - FISC - RAMAL - S/ IRREG. E HABITADA", "971704 - FISC - RAMAL - NECESSÁRIO SONDAGEM", "931795 - FISC - AUTODENUNCIA - RETIRADA DE IRREGULARIDADE", "934114 - FISC - AUTODENUNCIA - S/ IRREG. E HABITADA", "934115 - FISC - EXPLORATÓRIA - NÃO REALIZADA/SEM ACESSO", "971710 - FISC EXPLORATÓRIA - ABASTECIDO POR OUTRA LIGAÇÃO", "971713 - FISC EXPLORATÓRIA - CORTE VIOLADO", "971714 - FISC EXPLORATÓRIA S/ IRREG. E DESABITADO", "971715 - FISC EXPLORATÓRIA - FONTE ALTERNATIVA", "971719 - FISC EXPLORATÓRIA - LIGAÇÃO CLANDESTINA", "971722 - FISC EXPLORATÓRIA - NECESSÁRIO SONDAGEM", "971723 - FISC EXPLORATÓRIA S/ IRREG. E HABITADA", "611701 - RETIRADA DE BY PASS", "931753 - FISC - CAVALETE - S/ IRREG. E HABITADA", "941701 - SONDAGEM NO RAMAL DE ÁGUA - IMPROCEDENTE", "511711 - RETIRADA DE BY PASS", "611701 - RETIRADA DE BY PASS", "941701 - SONDAGEM NO RAMAL DE ÁGUA - IMPROCEDENTE", "941702 - SONDAGEM NO RAMAL DE ÁGUA - RETIRADA DE BY PASS", "941703 - SONDAGEM NO RAMAL DE ÁGUA - RETIRADA DE LIGAÇÃO CLANDESTINA", "941704 - SONDAGEM NO RAMAL DE ÁGUA - HIDRÔMETRO VIOLADO", "941705 - SONDAGEM NO RAMAL DE ÁGUA - HIDRÔMETRO DANIFICADO", "941706 - SONDAGEM NO RAMAL DE ÁGUA - CAVALETE VIOLADO", "941708 - SONDAGEM NO RAMAL DE ÁGUA - S/ IRREG. E DESABITADO", "941709 - SONDAGEM NO RAMAL DE ÁGUA - FONTE ALTERNATIVA", "941711 - SONDAGEM NO RAMAL DE ÁGUA - ABASTECIDO POR OUTRA LIGAÇÃO", "941712 - SONDAGEM NO RAMAL DE ÁGUA - LIGAÇÃO UNIFICADA", "941713 - SONDAGEM NO RAMAL DE ÁGUA - NECESSÁRIO PADRONIZAÇÃO", "931709 - FISC - INATIVA - S/ IRREG. E HABITADA", "931724 - FISC - DENÚNCIA - LIGAÇÃO CLANDESTINA", "931760 - FISC - RAMAL - CAVALETE VIOLADO", "931761 - FISC - RAMAL - SUSPENSÃO VIOLADA", "941701 - SONDAGEM NO RAMAL DE ÁGUA - IMPROCEDENTE", "941703 - SONDAGEM NO RAMAL DE ÁGUA - RETIRADA DE LIGAÇÃO CLANDESTINA", "941702 - SONDAGEM NO RAMAL DE ÁGUA - RETIRADA DE BY PASS", "941701 - SONDAGEM NO RAMAL DE ÁGUA - IMPROCEDENTE", "941703 - SONDAGEM NO RAMAL DE ÁGUA - RETIRADA DE LIGAÇÃO CLANDESTINA", "941701 - SONDAGEM NO RAMAL DE ÁGUA - IMPROCEDENTE", "941703 - SONDAGEM NO RAMAL DE ÁGUA - RETIRADA DE LIGAÇÃO CLANDESTINA", "941704 - SONDAGEM NO RAMAL DE ÁGUA - HIDRÔMETRO VIOLADO", "941703 - SONDAGEM NO RAMAL DE ÁGUA - RETIRADA DE LIGAÇÃO CLANDESTINA", "941706 - SONDAGEM NO RAMAL DE ÁGUA - CAVALETE VIOLADO", "941707 - SONDAGEM NO RAMAL DE ÁGUA - LACRE VIOLADO", "941703 - SONDAGEM NO RAMAL DE ÁGUA - RETIRADA DE LIGAÇÃO CLANDESTINA", "941708 - SONDAGEM NO RAMAL DE ÁGUA - S/ IRREG. E DESABITADO", "941709 - SONDAGEM NO RAMAL DE ÁGUA - FONTE ALTERNATIVA", "941711 - SONDAGEM NO RAMAL DE ÁGUA - ABASTECIDO POR OUTRA LIGAÇÃO", "941711 - SONDAGEM NO RAMAL DE ÁGUA - ABASTECIDO POR OUTRA LIGAÇÃO", "941712 - SONDAGEM NO RAMAL DE ÁGUA - LIGAÇÃO UNIFICADA"]};
+const SPECS={
+ cad:{m:{aliases:['matricula/digito','matricula / digito','matricula'],req:true},bairro:{aliases:['bairro']},mun:{aliases:['municipio']},sit:{aliases:['sit ligacao agua']},dt:{aliases:['data da sit ligacao agua'],date:true}},
+ ope:{m:{aliases:['matricula'],req:true},sol:{aliases:['servico solicitado'],req:true},exe:{aliases:['servico executado'],req:true},prot:{aliases:['protocolo']},os:{aliases:['numero da os']}},
+ med:{m:{aliases:['matricula'],req:true},oc:{aliases:['ocorrencia de leitura'],req:true}},
+ pen:{m:{aliases:['matricula'],req:true},sol:{aliases:['servico solicitado'],req:true},os:{aliases:['numero da os']},st:{aliases:['situacao']}},
+ opx:{m:{aliases:['matricula'],req:true},sol:{aliases:['servico solicitado'],req:true},exe:{aliases:['servico executado'],req:true},prot:{aliases:['protocolo']},os:{aliases:['numero da os']},st:{aliases:['situacao']}}
+};
+const $=id=>document.getElementById(id);
+const nt=s=>String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim().toUpperCase();
+const nm=s=>String(s==null?'':s).replace(/[^0-9a-zA-Z]/g,'').toUpperCase();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SET_ALL=new Set([...DESC.negrito,...DESC.normal].map(nt));
+const SET_EXE=new Set(DESC.normal.map(nt));
+const sitLb=v=>{const x=nt(v);return x.startsWith('POSTERG')?'Postergada':x.startsWith('PROGRAM')?'Programada':'Pendente'};
+const SIT_ORD=['Pendente','Postergada','Programada'];
+const SIT_PEND=new Set(['PENDENTE','POSTERGADA','POSTERGADO','PROGRAMADA','PROGRAMADO']);
+const data={cad:null,ope:null,med:null,pen:null};
+const workerURL=URL.createObjectURL(new Blob([$('workerSrc').textContent],{type:'text/javascript'}));
+let rows=[],view=[],page=0,selOc=new Set(),sitF='',ocList=[],pendSv=new Map(),fiscSv=new Map();
+const PS=300;
+function msg(t,err){$('msg').textContent=t;$('msg').className=err?'err':''}
+
+/* ---------- envio ---------- */
+const openPicker=()=>{$('f_all').value='';$('f_all').click()};
+$('menuBtn').onclick=openPicker;
+$('hero').onclick=openPicker;
+$('f_all').onchange=e=>{const fl=[...e.target.files];if(fl.length)handleFiles(fl)};
+let dc=0;
+addEventListener('dragenter',e=>{e.preventDefault();dc++;$('drop').classList.add('on')});
+addEventListener('dragleave',e=>{e.preventDefault();if(--dc<=0){dc=0;$('drop').classList.remove('on')}});
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();dc=0;$('drop').classList.remove('on');if(e.dataTransfer.files.length)handleFiles([...e.dataTransfer.files])});
+
+function ident(name){
+  const n=name.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(n.includes('CAD0001'))return 'cad';
+  if(n.includes('OPE0052'))return 'ope';
+  if(n.includes('OPE0002'))return 'pen';
+  if(n.includes('MED0019'))return 'med';
+  return null;
+}
+let queue=Promise.resolve();
+function handleFiles(files,forced){
+  const jobs=[],bad=[];
+  for(const f of files)jobs.push([forced||ident(f.name),f]); /* sem tipo pelo nome => identifica pelas colunas */
+  msg('');
+  jobs.forEach(([k,f])=>{queue=queue.then(()=>load(k,f))});
+  queue=queue.then(()=>{if(data.cad&&data.ope&&data.med)process()});
+}
+function setChip(k,cls,txt,pct){
+  const c=$('c_'+k);c.className='chip '+cls;
+  c.querySelector('span').textContent=txt;
+  const bar=c.querySelector('.bar');
+  if(pct==null){bar.style.display='none'}else{bar.style.display='block';bar.firstElementChild.style.width=pct+'%'}
+}
+function load(k,file){
+  return new Promise(res=>{
+    /* k = null quando o nome não indica o tipo: o worker descobre pelas colunas */
+    const say=(cls,txt,pct)=>{if(k)setChip(k,cls,txt,pct);else if(cls==='err')msg(txt,true);else msg(txt)};
+    if(file.size>300*1024*1024){say('err',file.name+' passa de 300 MB');res();return}
+    if(k)data[k]=null;
+    const info=file.name+' ('+(file.size/1048576).toFixed(1)+' MB)';
+    say('load',(k?info+' - lendo...':'Identificando '+file.name+' pelas colunas...'),5);
+    const w=new Worker(workerURL);
+    w.onmessage=ev=>{
+      const m=ev.data;
+      if(m.t==='p')say('load',info+' - '+m.v,m.pct||15);
+      else if(m.t==='e'){say('err',info+' - erro de leitura');msg('['+(k?k.toUpperCase():file.name)+'] '+m.v,true);w.terminate();res()}
+      else if(m.t==='d'){
+        const key=k||m.k;
+        data[key]=m.v;msg('');
+        setChip(key,'ok',file.name+' - '+m.v.length.toLocaleString('pt-BR')+' linhas');
+        w.terminate();res();
+      }
+    };
+    w.onerror=er=>{say('err',info+' - falha');msg('Falha ao processar '+file.name+': '+(er.message||'memória insuficiente? Feche outras abas.'),true);res()};
+    w.postMessage({file:file,spec:k?SPECS[k]:{__all:SPECS}});
+  });
+}
+
+/* ---------- cruzamento ---------- */
+function process(){
+  msg('Cruzando dados...');
+  return new Promise(r=>setTimeout(()=>{
+    const fisc=new Map();
+    for(const r of data.ope){
+      const porSol=SET_ALL.has(nt(r.sol)),porExe=SET_EXE.has(nt(r.exe));
+      if(!porSol&&!porExe)continue;
+      const key=nm(r.m);let o=fisc.get(key);if(!o){o={n:0,prot:[]};fisc.set(key,o)}
+      o.n++;if(r.prot&&o.prot.length<5)o.prot.push(r.prot);
+    }
+    /* OPE0002: OS abertas cujo Serviço Solicitado é fiscalização => Pendente */
+    const pend=new Map();
+    /* No OPE0052 o "Protocolo" é o mesmo número que o "Número da OS" do OPE0002 */
+    const limpa=v=>String(v==null?'':v).replace(/\.0+$/,'').trim();
+    const osFeitas=new Set();
+    for(const r of data.ope){const a=limpa(r.prot),b=limpa(r.os);if(a)osFeitas.add(a);if(b)osFeitas.add(b)}
+    const okPend=r=>SET_ALL.has(nt(r.sol))
+      &&!(r.st!=null&&String(r.st).trim()!==''&&!SIT_PEND.has(nt(r.st))) /* Situação = Pendente, Postergada ou Programada */
+      &&!(limpa(r.os)&&osFeitas.has(limpa(r.os)));                    /* OS que já virou protocolo no OPE0052 */
+    if(data.pen)for(const r of data.pen){
+      if(!okPend(r))continue;
+      const key=nm(r.m);let o=pend.get(key);if(!o){o={n:0,l:[],s:[],t:new Set()};pend.set(key,o)}
+      o.n++;o.s.push(String(r.sol).trim());o.t.add(sitLb(r.st));o.l.push((r.os?String(r.os).replace(/\.0+$/,'')+' - ':'')+String(r.sol).trim());
+    }
+    const med=new Map();for(const r of data.med)med.set(nm(r.m),r);
+    const seen=new Set();rows=[];
+    for(const c of data.cad){
+      const key=nm(c.m);if(!key||seen.has(key))continue;seen.add(key);
+      const f=fisc.get(key),md=med.get(key),pd=pend.get(key);
+      rows.push({m:c.m,bairro:c.bairro||'',mun:c.mun||'',sitag:c.sit||'',dt:c.dt||'',
+        oc:md?(md.oc||'(vazio)'):'(sem registro no MED0019)',
+        fis:f?'S':'N',qtd:f?f.n:0,prot:f?f.prot.join(', '):'',
+        pen:pd?'S':'N',ppen:pd?pd.l.join('  |  '):'',pdesc:pd?[...new Set(pd.s)]:[],psit:pd?SIT_ORD.filter(x=>pd.t.has(x)):[]});
+    }
+    /* pendentes por descrição de serviço (só matrículas do CAD0001) */
+    pendSv=new Map();
+    if(data.pen)for(const r of data.pen){
+      const k=nt(r.sol);if(!okPend(r))continue;
+      const key=nm(r.m);if(!seen.has(key))continue;
+      let o=pendSv.get(k);if(!o){o={d:String(r.sol).trim(),os:0,l:[]};pendSv.set(k,o)}
+      o.os++;o.l.push({m:r.m,os:r.os?String(r.os).replace(/\.0+$/,''):''});
+    }
+    /* fiscalizadas por descrição de serviço (OPE0052, só matrículas do CAD0001) */
+    fiscSv=new Map();
+    for(const r of data.ope){
+      const ps=SET_ALL.has(nt(r.sol)),pe=SET_EXE.has(nt(r.exe));
+      if(!ps&&!pe)continue;
+      const key=nm(r.m);if(!seen.has(key))continue;
+      const d=String(ps?r.sol:r.exe).trim(),k=nt(d);
+      let o=fiscSv.get(k);if(!o){o={d,os:0,l:[]};fiscSv.set(k,o)}
+      o.os++;o.l.push({m:r.m,prot:r.prot?String(r.prot).replace(/\.0+$/,''):'',sol:String(r.sol||'').trim(),exe:String(r.exe||'').trim()});
+    }
+    const cnt={};rows.forEach(r=>cnt[r.oc]=(cnt[r.oc]||0)+1);
+    ocList=Object.keys(cnt).sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true})).map(o=>[o,cnt[o]]);
+    $('f_q').value='';
+    const s=rows.filter(r=>r.fis==='S'||r.pen==='S').length,nP=rows.filter(r=>r.pen==='S').length,nN=rows.filter(r=>r.fis==='N'&&r.pen==='N').length;
+    $('s_tot').textContent=rows.length.toLocaleString('pt-BR');
+    $('s_sim').textContent=s.toLocaleString('pt-BR');$('s_pen').textContent=nP.toLocaleString('pt-BR');$('s_nao').textContent=nN.toLocaleString('pt-BR');
+    $('l_pen').textContent=data.pen?'Pendentes (OPE0002)':'Pendentes · envie o OPE0002';
+    $('res').style.display='block';$('hero').style.display='none';$('p_sim').textContent=(rows.length?(s/rows.length*100).toFixed(1).replace('.',','):'0')+'%';
+    msg('Concluído: '+fisc.size.toLocaleString('pt-BR')+' matrículas do OPE0052 têm fiscalização'+(data.pen?'; '+pend.size.toLocaleString('pt-BR')+' têm fiscalização pendente (OPE0002).':'. OPE0002 não enviado: sem pendências.'));
+    page=0;buildHead();apply();r();
+  },30));
+}
+
+/* ---------- pendentes por descrição ---------- */
+function exportaXlsx(map,head,rowFn,file,vazio){
+  const list=[...map.values()].sort((a,b)=>b.os-a.os||a.d.localeCompare(b.d,'pt-BR'));
+  if(!list.length){msg(vazio,1);return}
+  if(typeof XLSX==='undefined'){msg('Biblioteca de Excel não carregou (sem internet?). Tente novamente.',1);return}
+  let tos=0;list.forEach(o=>{tos+=o.os});
+  const resumo=[['Descrição do serviço','Qtd OS']];
+  list.forEach(o=>resumo.push([o.d,o.os]));
+  resumo.push(['Total',tos]);
+  const linhas=[];
+  list.forEach(o=>o.l.forEach(x=>linhas.push(rowFn(x,o))));
+  linhas.sort((a,b)=>a[0].localeCompare(b[0],'pt-BR',{numeric:true})||a[1].localeCompare(b[1],'pt-BR',{numeric:true}));
+  const wb=XLSX.utils.book_new();
+  const w1=XLSX.utils.aoa_to_sheet(resumo);w1['!cols']=[{wch:60},{wch:10}];
+  const w2=XLSX.utils.aoa_to_sheet([head].concat(linhas));w2['!cols']=head.map((h,i)=>({wch:i<2?16:60}));
+  XLSX.utils.book_append_sheet(wb,w1,'Resumo');
+  XLSX.utils.book_append_sheet(wb,w2,'base');
+  XLSX.writeFile(wb,file);
+}
+$('pexp').onclick=()=>exportaXlsx(pendSv,['Matrícula','OS','Descrição do serviço'],(x,o)=>[String(x.m),x.os,o.d],'pendentes_por_servico.xlsx','Não há fiscalizações pendentes para exportar.');
+$('fexp').onclick=()=>exportaXlsx(fiscSv,['Matrícula','Protocolo','Serviço solicitado','Serviço executado'],(x)=>[String(x.m),x.prot,x.sol,x.exe],'fiscalizadas_por_servico.xlsx','Não há fiscalizações para exportar.');
+
+/* ---------- tabela ---------- */
+const COLS=[['m','Matrícula'],['fis','Situação'],['oc','Ocorrência de Leitura'],['prot','Protocolos'],['ppen','Fiscalização Pendente'],['bairro','Bairro'],['mun','Município'],['sitag','Sit. Ligação Água'],['dt','Data da Sit. Ligação Água']];
+function apply(){
+  const q=nt($('f_q').value);
+  view=rows.filter(r=>(!q||nt(r.m+' '+r.prot+' '+r.ppen+' '+r.bairro).includes(q))&&colOk(r));
+  $('s_fil').textContent=$('tcount').textContent=view.length.toLocaleString('pt-BR');
+  render();
+}
+/* ---------- filtros: só Situação, Ocorrência, Fiscalização Pendente, Bairro, Município e Sit. Ligação Água (todos de seleção) ---------- */
+let colF={fis:''},colS={};
+const MULTI=['oc','ppen','bairro','mun','sitag'];
+const SIT_OPTS=[['','Todas'],['F','Fiscalizadas'],['Pendente','Pendente'],['Postergada','Postergada'],['Programada','Programada'],['N','Nunca']];
+const vals=(r,k)=>k==='ppen'?(r.pdesc.length?r.pdesc:[]):[r[k]||'(vazio)'];
+function optsOf(k){
+  const c=new Map();
+  const src=(k==='bairro'&&colS.mun&&colS.mun.size)?rows.filter(r=>colS.mun.has(r.mun||'(vazio)')):rows;
+  for(const r of src)for(const v of vals(r,k))c.set(v,(c.get(v)||0)+1);
+  return [...c].sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'pt-BR',{numeric:true}));
+}
+function btnTxt(k){
+  const n=colS[k].size;
+  return n===0?'Todos':n===1?[...colS[k]][0]:n+' selecionados';
+}
+function buildHead(){
+  colF={fis:''};colS={};MULTI.forEach(k=>colS[k]=new Set());closeP();
+  const ctl=k=>{
+    if(k==='fis')return '<select data-k="fis">'+SIT_OPTS.map(o=>'<option value="'+o[0]+'">'+o[1]+'</option>').join('')+'</select>';
+    if(MULTI.includes(k))return '<button type="button" class="msb" data-m="'+k+'">Todos</button>';
+    return '';
+  };
+  $('th').innerHTML='<tr>'+COLS.map(c=>'<th'+(c[2]?' class="num"':'')+'>'+c[1]+'</th>').join('')+'</tr>'
+    +'<tr>'+COLS.map(c=>'<th class="fl">'+ctl(c[0])+'</th>').join('')+'</tr>';
+  const h=$('th').firstElementChild.getBoundingClientRect().height||38;
+  [...$('th').lastElementChild.children].forEach(t=>t.style.top=h+'px');
+}
+function colOk(r){
+  if(colF.fis){
+    const v=colF.fis;
+    if(v==='F'){if(!(r.fis==='S'||r.pen==='S'))return false}
+    else if(v==='N'){if(!(r.fis==='N'&&r.pen==='N'))return false}
+    else if(!r.psit.includes(v))return false;
+  }
+  for(const k of MULTI){
+    const st=colS[k];if(!st||!st.size)continue;
+    if(!vals(r,k).some(v=>st.has(v)))return false;
+  }
+  return true;
+}
+/* painel de seleção (vários itens, com busca) */
+let curK=null;
+function closeP(){$('msP').classList.remove('on');curK=null}
+function listP(){
+  const k=curK,q=nt($('msPq').value),st=colS[k];
+  $('msPl').innerHTML=optsOf(k).filter(([v])=>!q||nt(v).includes(q)).map(([v,n])=>
+    '<label><input type="checkbox" value="'+esc(v)+'"'+(st.has(v)?' checked':'')+'><span>'+esc(v)+'</span><em>'+n.toLocaleString('pt-BR')+'</em></label>').join('')||'<div class="empty" style="padding:14px">Nada encontrado</div>';
+}
+function openP(btn){
+  const k=btn.dataset.m;
+  if(curK===k){closeP();return}
+  curK=k;
+  $('msP').innerHTML='<input type="text" id="msPq" placeholder="Buscar nesta lista..."><div class="lst" id="msPl"></div><div class="row"><button class="btn sm" id="msPa">Marcar visíveis</button><button class="btn sm" id="msPn">Limpar</button></div>';
+  listP();
+  const r=btn.getBoundingClientRect(),w=Math.min(340,innerWidth*.92);
+  $('msP').style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px';
+  $('msP').style.top=(r.bottom+4)+'px';
+  $('msP').classList.add('on');$('msPq').focus();
+}
+function syncP(){
+  const k=curK;if(!k)return;
+  const b=$('th').querySelector('[data-m="'+k+'"]');b.textContent=btnTxt(k);b.classList.toggle('on',colS[k].size>0);
+  if(k==='mun'&&colS.bairro.size){
+    const ok=new Set(optsOf('bairro').map(x=>x[0]));
+    [...colS.bairro].forEach(v=>{if(!ok.has(v))colS.bairro.delete(v)});
+    const bb=$('th').querySelector('[data-m="bairro"]');bb.textContent=btnTxt('bairro');bb.classList.toggle('on',colS.bairro.size>0);
+  }
+  page=0;apply();
+}
+$('th').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){e.stopPropagation();openP(b)}});
+$('th').addEventListener('change',e=>{const el=e.target.closest('select[data-k]');if(!el)return;colF[el.dataset.k]=el.value;page=0;apply()});
+$('msP').addEventListener('click',e=>e.stopPropagation());
+$('msP').addEventListener('input',e=>{if(e.target.id==='msPq')listP()});
+$('msP').addEventListener('change',e=>{
+  const c=e.target;if(c.type!=='checkbox'||!curK)return;
+  c.checked?colS[curK].add(c.value):colS[curK].delete(c.value);syncP();
+});
+$('msP').addEventListener('click',e=>{
+  if(e.target.id==='msPa'){$('msPl').querySelectorAll('input').forEach(i=>{i.checked=true;colS[curK].add(i.value)});syncP()}
+  if(e.target.id==='msPn'){colS[curK].clear();$('msPl').querySelectorAll('input').forEach(i=>i.checked=false);syncP()}
+});
+document.addEventListener('click',closeP);
+addEventListener('keydown',e=>{if(e.key==='Escape')closeP()});
+$('tb').parentElement.parentElement.addEventListener('scroll',closeP);
+function render(){
+  const tp=Math.max(1,Math.ceil(view.length/PS));if(page>=tp)page=tp-1;
+  const sl=view.slice(page*PS,page*PS+PS);
+  $('tb').innerHTML=sl.length?sl.map(r=>'<tr>'+COLS.map(([k,,num])=>{
+    if(k==='fis'){let t='';if(r.fis==='S')t+='<span class="tag s">Fiscalizada</span>';r.psit.forEach(x=>{t+='<span class="tag p">'+x+'</span>'});if(!t)t='<span class="tag n">Nunca</span>';return '<td>'+t+'</td>'}
+    if(k==='oc')return '<td><span class="oc">'+esc(r.oc)+'</span></td>';
+    if(k==='ppen')return '<td class="nw">'+esc(r.ppen)+'</td>';
+    if(k==='prot'){const it=String(r[k]||'').split(/\s*\|\s*|,\s*/).filter(Boolean);return '<td class="wr">'+it.map(x=>'<span class="it">'+esc(x)+'</span>').join('')+'</td>'}
+    return '<td class="'+(num?'num ':'')+(k==='m'?'m':'')+'" title="'+esc(r[k])+'">'+esc(r[k])+'</td>'}).join('')+'</tr>').join(''):'<tr><td colspan="'+COLS.length+'" class="empty">Nenhuma matrícula com esses filtros</td></tr>';
+  $('pi').textContent='Página '+(page+1)+' de '+tp+' · '+view.length.toLocaleString('pt-BR')+' matrículas';
+  $('prev').disabled=page===0;$('next').disabled=page>=tp-1;
+}
+$('prev').onclick=()=>{page--;render();$('tb').parentElement.parentElement.scrollTop=0};
+$('next').onclick=()=>{page++;render();$('tb').parentElement.parentElement.scrollTop=0};
+let tm;$('f_q').oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{page=0;apply()},250)};
+$('clr').onclick=()=>{$('f_q').value='';buildHead();page=0;apply()};
+if($('exp'))$('exp').onclick=()=>{
+  const cell=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const lines=[COLS.map(c=>cell(c[1])).join(';')];
+  view.forEach(r=>lines.push(COLS.map(([k])=>cell(k==='fis'?([r.fis==='S'?'Fiscalizada':''].concat(r.psit).filter(Boolean).join(' + ')||'Nunca'):r[k])).join(';')));
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  a.download='fiscalizacoes_filtrado.csv';a.click();
+};
+
+</script>
+</body>
+</html>
